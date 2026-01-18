@@ -87,7 +87,7 @@ function CreatePost() {
           });
         }}
       >
-        <Text className="text-foreground">Create</Text>
+        <Text className="text-primary-foreground">Create</Text>
       </Pressable>
       {error?.data?.code === "UNAUTHORIZED" && (
         <Text className="text-destructive mt-2">
@@ -117,7 +117,9 @@ function MobileAuth() {
         }
         className="bg-primary flex items-center rounded-sm p-2"
       >
-        <Text>{session ? "Sign Out" : "Sign In With Discord"}</Text>
+        <Text className="text-primary-foreground">
+          {session ? "Sign Out" : "Sign In With Discord"}
+        </Text>
       </Pressable>
     </>
   );
