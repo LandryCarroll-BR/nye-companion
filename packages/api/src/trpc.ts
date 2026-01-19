@@ -34,8 +34,10 @@ export const createTRPCContext = async (opts: {
   const session = await authApi.getSession({
     headers: opts.headers,
   });
+
+  // Return a simpler object that doesn't expose all the admin plugin internals
   return {
-    authApi,
+    authApi: authApi as Auth["api"], // Type assertion
     session,
     db,
   };
@@ -118,6 +120,31 @@ export const protectedProcedure = t.procedure
   .use(({ ctx, next }) => {
     if (!ctx.session?.user) {
       throw new TRPCError({ code: "UNAUTHORIZED" });
+    }
+    return next({
+      ctx: {
+        // infers the `session` as non-nullable
+        session: { ...ctx.session, user: ctx.session.user },
+      },
+    });
+  });
+
+/**
+ * Admin-only procedure
+ *
+ * If you want a query or mutation to ONLY be accessible to admin users, use this. It verifies
+ * the session is valid and guarantees `ctx.session.user.role` is "admin".
+ *
+ * @see https://trpc.io/docs/procedures
+ */
+export const adminProcedure = protectedProcedure
+  .use(timingMiddleware)
+  .use(({ ctx, next }) => {
+    if (ctx.session?.user.role !== "admin") {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Admin access required",
+      });
     }
     return next({
       ctx: {
